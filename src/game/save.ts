@@ -2,7 +2,7 @@
  * 저장 데이터 (localStorage). 저장소를 못 쓰는 환경(사생활 보호 모드 등)에서도
  * 게임은 메모리로 계속 돌아가야 하므로 모든 접근을 try/catch 로 감싼다.
  */
-import { emptySupplies, normalizeSupplies, type Supplies } from './supplies';
+import { backfillSupplies, emptySupplies, normalizeSupplies, type Supplies } from './supplies';
 import {
   CHAPTER_IDS, DEFAULT_AVATAR, SUBJECTS,
   type AvatarCustomization, type ChapterId, type Grade, type Question, type Subject,
@@ -42,6 +42,8 @@ export interface SaveData {
   owned: string[];
   /** 보물상자에서 얻어 섬에서 쓰는 물건 */
   supplies: Supplies;
+  /** 가방이 생기기 전에 연 상자 몫을 이미 채워 주었는가 (한 번만) */
+  suppliesBackfilled: boolean;
   learning: LearningProgress;
   /** timeLimit: 한 번에 놀 시간(분) 알림, 0 이면 끔 */
   settings: { master: number; sfx: number; bgm: number; timeLimit: number };
@@ -71,6 +73,7 @@ export function newSave(grade: Grade): SaveData {
     shrines: [],
     owned: [],
     supplies: emptySupplies(),
+    suppliesBackfilled: true,
     learning: emptyProgress(),
     settings: { master: 0.9, sfx: 0.8, bgm: 0.6, timeLimit: 0 },
     playSeconds: 0,
@@ -101,7 +104,11 @@ export function normalizeSave(raw: unknown): SaveData | null {
     opened: r.opened ?? [],
     shrines: r.shrines ?? [],
     owned: Array.isArray(r.owned) ? r.owned.filter((x) => typeof x === 'string') : [],
-    supplies: normalizeSupplies(r.supplies),
+    // 이미 연 상자는 다시 열 수 없으니, 가방이 생기기 전에 연 상자 몫을 한 번 채워 준다
+    supplies: r.suppliesBackfilled === true
+      ? normalizeSupplies(r.supplies)
+      : backfillSupplies(normalizeSupplies(r.supplies), Array.isArray(r.opened) ? r.opened.length : 0),
+    suppliesBackfilled: true,
     learning: {
       boxes: learning.boxes ?? {}, stats: progress.stats, review: learning.review ?? [],
       recentQuestionIds: Array.isArray(learning.recentQuestionIds)
