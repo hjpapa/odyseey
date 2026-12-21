@@ -27,6 +27,14 @@ export function chestSupply(index: number): SupplyId {
   return index % 2 === 0 ? 'honey' : 'owlCharm';
 }
 
+/** 이미 연 상자 수만큼은 가방에 있게 채운다 (가진 것이 더 많으면 그대로) — 꿀과 부엉이를 번갈아 */
+export function backfillSupplies(supplies: Supplies, openedChests: number): Supplies {
+  return {
+    honey: Math.max(supplies.honey, Math.ceil(openedChests / 2)),
+    owlCharm: Math.max(supplies.owlCharm, Math.floor(openedChests / 2)),
+  };
+}
+
 interface SupplyTarget {
   hp: number;
   maxHp: number;
